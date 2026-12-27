@@ -21,7 +21,7 @@ A blue-black Windows + Android proxy client that keeps notifications working: pu
 
 ## Download
 
-Get builds from [Releases](https://github.com/cheneva283-ops/vantaproxy/releases):
+Get builds from [Releases](https://github.com/vantaproxy/vantaproxy/releases):
 
 - **Windows**: Setup installer and portable build, unsigned. SmartScreen may warn on first run; verify the source, then choose "Run anyway".
 - **Android**: APKs split by architecture (arm64-v8a / armeabi-v7a / x86_64 / universal). Most phones should pick **arm64-v8a**; pick universal if unsure. Accept the system VPN permission prompt on first connection.

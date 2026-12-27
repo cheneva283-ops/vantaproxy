@@ -21,7 +21,7 @@
 
 ## 下载
 
-到 [Releases](https://github.com/cheneva283-ops/vantaproxy/releases) 下载：
+到 [Releases](https://github.com/vantaproxy/vantaproxy/releases) 下载：
 
 - **Windows**：安装版（Setup）与便携版，未签名，首次运行 SmartScreen 可能弹出提示，确认来源后选择“仍要运行”。
 - **Android**：APK 按架构拆分（arm64-v8a / armeabi-v7a / x86_64 / universal），大多数手机选 **arm64-v8a**；不确定就选 universal。首次连接需同意系统 VPN 授权弹窗。
