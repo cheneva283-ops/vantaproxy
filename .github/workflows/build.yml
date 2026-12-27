@@ -226,7 +226,7 @@ jobs:
           export PATH="$PATH:$(go env GOPATH)/bin"
           make lib_android
           mkdir -p "$GITHUB_WORKSPACE/android/app/libs"
-          cp libbox.aar "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+          cp "$(find . -name libbox.aar -print -quit)" "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
           ls -lh "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
 
       - name: Dump libbox API (for debugging signature drift)
@@ -370,8 +370,8 @@ jobs:
             - **双内核（Windows）**：设置中可切换 sing-box / Clash (mihomo)；安卓本版只有 sing-box，mihomo 为下个版本。
             - **pool-filter 一键导入已开放**：导入对话框内一键导入公开免费节点池（SSTP 节点，sing-box 内核连接；mihomo 内核下 SSTP 节点不可用）。节点由志愿者提供，质量不保证，请勿用于敏感用途。
             - 本项目以 GPL-3.0 开源，含 mihomo（GPL-3.0）与 sing-box 组件。
-            - 项目主页：https://github.com/cheneva283-ops/vantaproxy
-            - 反馈：https://github.com/cheneva283-ops/vantaproxy/issues
+            - 项目主页：https://github.com/vantaproxy/vantaproxy
+            - 反馈：https://github.com/vantaproxy/vantaproxy/issues
 
             ---
 
@@ -385,5 +385,5 @@ jobs:
             - **Dual core (Windows)**: switch between sing-box and Clash (mihomo) in Settings; Android ships sing-box only in this version, mihomo comes next version.
             - **pool-filter one-click import is open**: import the public free node pool from the import dialog (SSTP nodes via the sing-box core; SSTP nodes are unavailable under mihomo). Nodes are volunteer-provided with no quality guarantee; do not use them for sensitive purposes.
             - Open source under GPL-3.0, including mihomo (GPL-3.0) and sing-box components.
-            - Project page: https://github.com/cheneva283-ops/vantaproxy
-            - Feedback: https://github.com/cheneva283-ops/vantaproxy/issues
+            - Project page: https://github.com/vantaproxy/vantaproxy
+            - Feedback: https://github.com/vantaproxy/vantaproxy/issues
