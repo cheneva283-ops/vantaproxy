@@ -1,0 +1,389 @@
+name: Build VantaProxy
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+      - "*.*.*-alpha"
+      - "*.*.*-beta"
+      - "*.*.*-rc*"
+      - "*.*.*.*-alpha"
+      - "*.*.*.*-beta"
+      - "*.*.*.*-rc*"
+  workflow_dispatch:
+
+# sing-box core is pinned (1.15.0-beta.3: first line with SSTP client
+# support, still beta): Windows exe and Android libbox come from the
+# same upstream release so config format and libbox API stay in sync.
+# Mihomo (Clash Meta, GPL-3.0) is the second Windows kernel; the
+# amd64-v1 build is used for maximum CPU compatibility. Binaries are
+# downloaded at build time and never committed to this repo.
+env:
+  SING_BOX_VERSION: "1.15.0-beta.3"
+  MIHOMO_VERSION: "1.19.36"
+
+jobs:
+  core-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test core/core.test.js
+
+  windows:
+    runs-on: windows-latest
+    needs: core-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download official sing-box core
+        shell: pwsh
+        run: |
+          $zip = "sing-box-$env:SING_BOX_VERSION-windows-amd64.zip"
+          $url = "https://github.com/SagerNet/sing-box/releases/download/v$env:SING_BOX_VERSION/$zip"
+          Invoke-WebRequest $url -OutFile $zip
+          Expand-Archive $zip -DestinationPath sing-box-dist
+          $exe = Get-ChildItem sing-box-dist -Recurse -Filter sing-box.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force windows/resources/sing-box | Out-Null
+          Copy-Item $exe.FullName windows/resources/sing-box/sing-box.exe
+          & windows/resources/sing-box/sing-box.exe version
+
+      - name: Download official mihomo core (amd64-v1)
+        shell: pwsh
+        run: |
+          $zip = "mihomo-windows-amd64-v1-v$env:MIHOMO_VERSION.zip"
+          $url = "https://github.com/MetaCubeX/mihomo/releases/download/v$env:MIHOMO_VERSION/$zip"
+          Invoke-WebRequest $url -OutFile $zip
+          Expand-Archive $zip -DestinationPath mihomo-dist
+          $exe = Get-ChildItem mihomo-dist -Recurse -Filter *.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force windows/resources/mihomo | Out-Null
+          Copy-Item $exe.FullName windows/resources/mihomo/mihomo.exe
+          & windows/resources/mihomo/mihomo.exe -v
+
+      - name: Install and package
+        working-directory: windows
+        shell: pwsh
+        run: |
+          npm install
+          npm run prepare --if-present
+          npm run dist
+
+      # Real run test: always launch the packaged app and screenshot the
+      # actual window (disconnected state is fine). When the
+      # VANTAPROXY_SUB_URL secret is set (never printed), also import it,
+      # auto-connect, and curl through the mixed proxy.
+      - name: Run packaged app + screenshot + connectivity check
+        shell: pwsh
+        env:
+          VANTAPROXY_SUB_URL: ${{ secrets.VANTAPROXY_SUB_URL }}
+        run: |
+          $hasSub = [bool]$env:VANTAPROXY_SUB_URL
+          if ($hasSub) {
+            $env:VANTAPROXY_AUTO_CONNECT = "1"
+          } else {
+            Write-Host "VANTAPROXY_SUB_URL secret not set; screenshot-only run (disconnected window)."
+            Remove-Item Env:VANTAPROXY_AUTO_CONNECT -ErrorAction SilentlyContinue
+          }
+          $env:VANTAPROXY_SCREENSHOT = "$PWD/windows-screenshot.png"
+          $env:VANTAPROXY_READY_FILE = "$PWD/windows-ready.json"
+          $app = Get-ChildItem windows/dist/win-unpacked -Filter VantaProxy.exe | Select-Object -First 1
+          $proc = Start-Process $app.FullName -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(150)
+            while (-not (Test-Path $env:VANTAPROXY_READY_FILE)) {
+              if ((Get-Date) -gt $deadline) { throw "app did not become ready in 150s" }
+              if ($proc.HasExited) { throw "app exited early with code $($proc.ExitCode)" }
+              Start-Sleep -Seconds 2
+            }
+            Get-Content $env:VANTAPROXY_READY_FILE
+            $ready = Get-Content $env:VANTAPROXY_READY_FILE -Raw | ConvertFrom-Json
+            if ($hasSub -and -not $ready.connected) { throw "app failed to connect: $($ready.error)" }
+            if (-not $hasSub) { Write-Host "screenshot-only mode: connected=$($ready.connected) (expected False)" }
+            # Wait for the screenshot the app captures after connecting.
+            $deadline = (Get-Date).AddSeconds(60)
+            while (-not (Test-Path $env:VANTAPROXY_SCREENSHOT)) {
+              if ((Get-Date) -gt $deadline) { throw "screenshot not produced" }
+              Start-Sleep -Seconds 2
+            }
+            if (-not (Test-Path $env:VANTAPROXY_SCREENSHOT) -or (Get-Item $env:VANTAPROXY_SCREENSHOT).Length -eq 0) { throw "screenshot file missing or empty" }
+            Write-Host "screenshot saved: $((Get-Item $env:VANTAPROXY_SCREENSHOT).Length) bytes"
+            if (-not $hasSub) {
+              Write-Host "No subscription: skipping proxy connectivity checks."
+              return
+            }
+            $code = curl.exe -s -o NUL -w "%{http_code}" --max-time 30 -x http://127.0.0.1:2080 https://www.gstatic.com/generate_204
+            Write-Host "generate_204 via proxy: HTTP $code"
+            if ($code -ne "204") { throw "proxy connectivity check failed (HTTP $code)" }
+            $code2 = curl.exe -s -o NUL -w "%{http_code}" --max-time 30 -x http://127.0.0.1:2080 https://example.com
+            Write-Host "example.com via proxy: HTTP $code2"
+            if ($code2 -ne "200") { throw "example.com check failed (HTTP $code2)" }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+
+      # Installer screenshot: launch the NSIS Setup exe, wait for its
+      # window to appear, then capture the full screen with PowerShell
+      # (System.Drawing CopyFromScreen) as installer-screenshot.png.
+      - name: Installer screenshot
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem windows/dist -Filter "*Setup*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS Setup exe not found in windows/dist" }
+          Write-Host "installer: $($setup.Name)"
+          $proc = Start-Process $setup.FullName -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(60)
+            while ($true) {
+              $proc.Refresh()
+              if ($proc.MainWindowHandle -ne 0) { break }
+              if ($proc.HasExited) { throw "installer exited early with code $($proc.ExitCode) before showing a window" }
+              if ((Get-Date) -gt $deadline) { throw "installer window did not appear in 60s" }
+              Start-Sleep -Milliseconds 500
+            }
+            Write-Host "installer window: $($proc.MainWindowTitle)"
+            # Give the wizard a moment to finish drawing before capturing.
+            Start-Sleep -Seconds 3
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+            try {
+              $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $bmp.Save("$PWD/installer-screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            } finally {
+              $gfx.Dispose()
+              $bmp.Dispose()
+            }
+            if (-not (Test-Path installer-screenshot.png) -or (Get-Item installer-screenshot.png).Length -eq 0) { throw "installer screenshot missing or empty" }
+            Write-Host "installer screenshot saved: $((Get-Item installer-screenshot.png).Length) bytes"
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            # NSIS one-click installers may auto-launch the app when done.
+            Get-Process VantaProxy -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VantaProxy-windows
+          path: |
+            windows/dist/*.exe
+            windows-screenshot.png
+            windows-ready.json
+            installer-screenshot.png
+          if-no-files-found: ignore
+
+  android:
+    runs-on: ubuntu-latest
+    needs: core-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache libbox.aar
+        id: libbox-cache
+        uses: actions/cache@v4
+        with:
+          path: android/app/libs/libbox.aar
+          key: libbox-${{ env.SING_BOX_VERSION }}-android
+
+      # Official sing-box has no prebuilt libbox.aar in releases; build it
+      # from the pinned upstream source with their own Makefile targets.
+      - name: Build libbox.aar from sing-box source
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v$SING_BOX_VERSION" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          echo "SING_BOX_SRC=$RUNNER_TEMP/sing-box" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        with:
+          go-version-file: ${{ runner.temp }}/sing-box/go.mod
+          cache: false
+
+      - name: Compile libbox
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;28.0.13004108" >/dev/null || true
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          cd "$SING_BOX_SRC"
+          make lib_install
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          make lib_android
+          mkdir -p "$GITHUB_WORKSPACE/android/app/libs"
+          cp libbox.aar "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+          ls -lh "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+
+      - name: Dump libbox API (for debugging signature drift)
+        run: |
+          cd "$RUNNER_TEMP" && rm -rf libbox-inspect && mkdir libbox-inspect
+          cd libbox-inspect && unzip -q "$GITHUB_WORKSPACE/android/app/libs/libbox.aar" classes.jar
+          for cls in Libbox CommandServer CommandServerHandler PlatformInterface \
+                     TunOptions SetupOptions OverrideOptions SystemProxyStatus \
+                     StringIterator NetworkInterfaceIterator RoutePrefixIterator; do
+            echo "===== io.nekohasekai.libbox.$cls ====="
+            javap -classpath classes.jar "io.nekohasekai.libbox.$cls" || true
+          done
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
+          ls -lh app/build/outputs/apk/debug/ && du -h app/build/outputs/apk/debug/*.apk
+
+      # Enable KVM hardware acceleration on the Ubuntu runner. Without
+      # this the emulator falls back to software emulation (-accel off /
+      # TCG) and typically fails to boot within the timeout.
+      # Ref: https://github.com/actions/runner-images/issues/183
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      # Real run test on an emulator: install, launch with the subscription
+      # from the VANTAPROXY_SUB_URL secret (never printed), accept the VPN
+      # permission dialog, screenshot the actual app. The app itself shows
+      # the generate_204 connectivity result on screen.
+      - name: Emulator run + screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          VANTAPROXY_SUB_URL: ${{ secrets.VANTAPROXY_SUB_URL }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on
+          # Single line only: this action runs each script line via
+          # `sh -c`, so multi-line if/heredoc here would syntax-error.
+          # The real logic lives in .github/scripts/emulator-test.sh.
+          script: bash .github/scripts/emulator-test.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VantaProxy-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android-screenshot.png
+          if-no-files-found: ignore
+
+  # Tag push (e.g. 27.0.1-alpha) publishes a GitHub Release from the
+  # installers built in this same run. Screenshots / ready JSON from the
+  # artifacts are test evidence only and are never attached: they can
+  # contain subscription node names.
+  release:
+    runs-on: ubuntu-latest
+    needs: [windows, android]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect installers only
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f -name "*.exe" \
+            -exec cp -v {} release-assets/ \;
+          # Per-ABI APKs get versioned, architecture-suffixed names:
+          # VantaProxy-<tag>-arm64-v8a.apk / -armeabi-v7a / -x86_64 /
+          # -universal. A generic APK (splits off) keeps the plain name.
+          apk_count=0
+          for apk in $(find artifacts -type f -name "*.apk"); do
+            base=$(basename "$apk")
+            case "$base" in
+              *arm64-v8a*) abi="arm64-v8a" ;;
+              *armeabi-v7a*) abi="armeabi-v7a" ;;
+              *x86_64*) abi="x86_64" ;;
+              *universal*) abi="universal" ;;
+              *) abi="" ;;
+            esac
+            if [ -n "$abi" ]; then
+              cp -v "$apk" "release-assets/VantaProxy-${GITHUB_REF_NAME}-${abi}.apk"
+            else
+              cp -v "$apk" "release-assets/VantaProxy-${GITHUB_REF_NAME}.apk"
+            fi
+            apk_count=$((apk_count + 1))
+          done
+          ls -lh release-assets/
+          count=$(find release-assets -type f | wc -l)
+          echo "installer count: $count (APKs: $apk_count)"
+          if [ "$count" -lt 2 ] || [ "$apk_count" -lt 1 ]; then
+            echo "::error::expected Windows exe(s) and Android APK(s), got $count file(s), $apk_count APK(s)"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: VantaProxy ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
+          fail_on_unmatched_files: true
+          files: release-assets/*
+          body: |
+            > [!WARNING]
+            > **Alpha 测试版警告：这不是正式版。** 本版本可能存在 Bug、闪退、连接失败或功能不完整等问题，请勿在重要场景中依赖它；遇到问题请到 Issues 反馈。下载和安装即表示你了解并接受 Alpha 测试版的风险。
+            >
+            > **Alpha warning: this is not a stable release.** It may contain bugs, crashes, connection failures, or incomplete features. Do not rely on it for anything important, and please report problems in Issues.
+            >
+            > **beta 内核提示：sing-box 内核为 1.15.0-beta.3（beta 版）**，选用 beta 是为了 SSTP 支持，可能存在未发现的问题。
+            >
+            > **Beta core notice: the sing-box core is 1.15.0-beta.3 (beta)**, chosen for SSTP support; it may contain undiscovered issues.
+
+            ## VantaProxy ${{ github.ref_name }}
+
+            蓝黑界面的 Windows + Android 代理客户端，注重通知不异常：推送通道直连、切换节点不断开已有连接。
+
+            - **Windows**：安装版（Setup）与便携版，未签名，首次运行 SmartScreen 可能弹出提示，确认来源后选择“仍要运行”。
+            - **Android**：按架构拆分的 APK（arm64-v8a / armeabi-v7a / x86_64 / universal），大多数手机选 arm64-v8a；首次连接需同意系统 VPN 授权弹窗。
+            - VantaProxy 只是代理工具，**不提供任何内置节点**，请导入你自己的订阅。
+            - **双内核（Windows）**：设置中可切换 sing-box / Clash (mihomo)；安卓本版只有 sing-box，mihomo 为下个版本。
+            - **pool-filter 一键导入已开放**：导入对话框内一键导入公开免费节点池（SSTP 节点，sing-box 内核连接；mihomo 内核下 SSTP 节点不可用）。节点由志愿者提供，质量不保证，请勿用于敏感用途。
+            - 本项目以 GPL-3.0 开源，含 mihomo（GPL-3.0）与 sing-box 组件。
+            - 项目主页：https://github.com/cheneva283-ops/vantaproxy
+            - 反馈：https://github.com/cheneva283-ops/vantaproxy/issues
+
+            ---
+
+            ## English
+
+            A blue-black Windows + Android proxy client that keeps notifications working: push channels go direct, and switching nodes does not drop existing connections.
+
+            - **Windows**: Setup installer and portable build, unsigned. SmartScreen may warn on first run; verify the source, then choose "Run anyway".
+            - **Android**: APKs split by architecture (arm64-v8a / armeabi-v7a / x86_64 / universal); most phones should pick arm64-v8a. Accept the system VPN permission prompt on first connection.
+            - VantaProxy is only a proxy tool and **provides no built-in nodes**. Import your own subscription.
+            - **Dual core (Windows)**: switch between sing-box and Clash (mihomo) in Settings; Android ships sing-box only in this version, mihomo comes next version.
+            - **pool-filter one-click import is open**: import the public free node pool from the import dialog (SSTP nodes via the sing-box core; SSTP nodes are unavailable under mihomo). Nodes are volunteer-provided with no quality guarantee; do not use them for sensitive purposes.
+            - Open source under GPL-3.0, including mihomo (GPL-3.0) and sing-box components.
+            - Project page: https://github.com/cheneva283-ops/vantaproxy
+            - Feedback: https://github.com/cheneva283-ops/vantaproxy/issues
