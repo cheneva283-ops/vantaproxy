@@ -761,9 +761,9 @@ fun AboutDialog(lang: String, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 listOf(
-                    "aboutWebsite" to "https://github.com/cheneva283-ops/vantaproxy",
-                    "aboutRepo" to "https://github.com/cheneva283-ops/vantaproxy",
-                    "aboutFeedback" to "https://github.com/cheneva283-ops/vantaproxy/issues",
+                    "aboutWebsite" to "https://github.com/vantaproxy/vantaproxy",
+                    "aboutRepo" to "https://github.com/vantaproxy/vantaproxy",
+                    "aboutFeedback" to "https://github.com/vantaproxy/vantaproxy/issues",
                 ).forEach { (key, url) ->
                     OutlinedButton(
                         onClick = { open(url) },
