@@ -29,10 +29,13 @@ const state = {
   lastUpdate: Number(localStorage.getItem(LS.lastUpdate) || 0),
   statusMsg: "",
   kernel: localStorage.getItem(LS.kernel) === "mihomo" ? "mihomo" : "singbox",
+  tab: "home",
+  traffic: { upRate: 0, downRate: 0, upTotal: 0, downTotal: 0 },
 };
 if (!window.VantaI18n.strings[state.lang]) state.lang = "zh";
 
 const $ = (id) => document.getElementById(id);
+let powerBusy = false;
 const bridge = window.vantaProxy || null;
 
 function t(key, vars) {
@@ -73,9 +76,8 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
-  $("alphaBadge").textContent = t("alphaBadge", { version: APP_VERSION });
-  $("aboutVersion").textContent = t("aboutVersion", { version: APP_VERSION });
-  $("powerBtn").setAttribute("aria-label", t("powerAria"));
+  $("aboutVersion").textContent = t("versionLabel", { version: APP_VERSION });
+  $("aboutVersionModal").textContent = t("versionLabel", { version: APP_VERSION });
   if (state.isDemo) {
     const selectedIdx = Math.max(0,
       state.nodes.findIndex((n) => n.id === state.selectedId));
@@ -94,6 +96,56 @@ function renderSubStatus() {
   el.textContent = t("lastUpdate", { time: when });
 }
 
+function profileName() {
+  if (state.subUrl === POOL_FILTER_URL) return t("configNamePool");
+  if (state.subUrl) {
+    try { return new URL(state.subUrl).hostname; } catch { /* fall through */ }
+  }
+  return "VantaProxy";
+}
+
+function formatRate(bytesPerSec) {
+  const bits = Math.max(0, bytesPerSec) * 8;
+  if (bits >= 1000 * 1000) return `${(bits / 1000000).toFixed(2)} Mbps`;
+  return `${Math.round(bits / 1000)} Kbps`;
+}
+
+function formatBytes(bytes) {
+  const b = Math.max(0, bytes);
+  if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} GB`;
+  if (b >= 1024 ** 2) return `${(b / 1024 ** 2).toFixed(2)} MB`;
+  if (b >= 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${Math.round(b)} B`;
+}
+
+function rulesCount() {
+  // Mirrors the generated configs: mihomo emits 6 push rules + LAN/CN
+  // GEOIP + MATCH; sing-box emits sniff + hijack-dns + private/push
+  // route rules (+1 all-direct rule in direct mode).
+  if (state.kernel === "mihomo") return 9;
+  return state.mode === "direct" ? 6 : 5;
+}
+
+function renderTraffic() {
+  const tr = state.traffic;
+  $("upRate").textContent = formatRate(state.connected ? tr.upRate : 0);
+  $("downRate").textContent = formatRate(state.connected ? tr.downRate : 0);
+  $("upTotal").textContent = t("trafficTotal", { size: formatBytes(tr.upTotal) });
+  $("downTotal").textContent = t("trafficTotal", { size: formatBytes(tr.downTotal) });
+}
+
+function showTab(tab) {
+  state.tab = tab;
+  for (const page of document.querySelectorAll(".page")) {
+    page.classList.toggle("active", page.id === `page-${tab}`);
+  }
+  const dockTab = tab === "nodes" ? "home" : tab;
+  for (const item of document.querySelectorAll(".dock-item")) {
+    item.classList.toggle("active", item.dataset.tab === dockTab);
+  }
+  window.scrollTo({ top: 0 });
+}
+
 function render() {
   const grid = $("nodeGrid");
   grid.innerHTML = "";
@@ -102,18 +154,18 @@ function render() {
     const card = document.createElement("button");
     card.className = "node-card" + (node.id === state.selectedId ? " selected" : "");
     card.innerHTML = `
-      <div class="node-top">
-        <span class="proto"></span>
-        <span class="latency ${latencyClass(node.latencyMs)}">${
-          node.latencyMs == null ? t("notTested") : node.latencyMs + " ms"
-        }</span>
-      </div>
-      <div class="node-name"></div>
-      <div class="node-server"></div><div class="node-check"></div>`;
+      <span class="node-main">
+        <span class="node-name"></span>
+        <span class="node-server"></span>
+      </span>
+      <span class="proto"></span>
+      <span class="latency ${latencyClass(node.latencyMs)}">${
+        node.latencyMs == null ? t("notTested") : node.latencyMs + " ms"
+      }</span>
+      <svg class="node-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>`;
     card.querySelector(".proto").textContent = node.protocol;
     card.querySelector(".node-name").textContent = node.name;
     card.querySelector(".node-server").textContent = `${node.server}:${node.port}`;
-    card.querySelector(".node-check").textContent = t("selected");
     card.addEventListener("click", async () => {
       if (state.kernel === "mihomo" && node.protocol === "sstp") {
         alert(t("sstpMihomo"));
@@ -139,16 +191,26 @@ function render() {
     grid.appendChild(card);
   }
   const selected = state.nodes.find((n) => n.id === state.selectedId);
-  $("heroTitle").textContent = state.connected
+  $("profileName").textContent = profileName();
+  $("configName").textContent = profileName();
+  const statusLine = $("statusLine");
+  statusLine.textContent = state.connected
     ? t("heroConnected", { name: selected ? selected.name : "" })
     : t("disconnected");
-  $("heroSub").textContent = state.connected ? t("heroSubOn") : t("heroSubOff");
-  $("powerBtn").classList.toggle("on", state.connected);
-  $("statusDot").classList.toggle("on", state.connected);
-  $("statusText").textContent = state.connected ? t("connected") : t("disconnected");
-  $("powerLabel").textContent = state.connected ? t("powerOff") : t("powerOn");
+  statusLine.classList.toggle("on", state.connected);
+  const powerBtn = $("powerBtn");
+  powerBtn.classList.toggle("on", state.connected);
+  if (!powerBusy) powerBtn.textContent = state.connected ? t("stopBtn") : t("startBtn");
+  $("proxyCount").innerHTML = "";
+  $("proxyCount").append(document.createTextNode(String(state.nodes.length)));
+  const unit = document.createElement("small");
+  unit.textContent = t("proxyCount", { count: "" }).replace(/^\s+/, "");
+  $("proxyCount").append(unit);
+  $("proxySelected").textContent = selected ? selected.name : "";
+  $("rulesDetail").textContent = t("rulesDetail", { count: rulesCount() });
   $("nodeCount").textContent = state.nodes.length
     ? t("nodeCount", { count: state.nodes.length }) : "";
+  renderTraffic();
   renderSubStatus();
 }
 
@@ -249,7 +311,7 @@ $("importConfirm").addEventListener("click", async () => {
 });
 
 // pool-filter one-click import (SSTP nodes, sing-box 1.15+ endpoint).
-if ($("poolBtn")) $("poolBtn").addEventListener("click", async () => {
+async function importPool() {
   const msg = $("importMsg");
   msg.textContent = t("importing");
   try {
@@ -260,14 +322,18 @@ if ($("poolBtn")) $("poolBtn").addEventListener("click", async () => {
     renderSubStatus();
   } catch (e) {
     msg.textContent = t("importFail", { error: cleanError(e) });
+    $("homeMsg").textContent = t("importFail", { error: cleanError(e) });
   }
-});
+}
+if ($("poolBtn")) $("poolBtn").addEventListener("click", importPool);
+if ($("poolBtn2")) $("poolBtn2").addEventListener("click", importPool);
 
 $("modeSwitch").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-mode]");
   if (!btn) return;
   state.mode = btn.dataset.mode;
   for (const b of $("modeSwitch").children) b.classList.toggle("active", b === btn);
+  render();
 });
 
 $("testBtn").addEventListener("click", async () => {
@@ -283,7 +349,6 @@ $("testBtn").addEventListener("click", async () => {
   render();
 });
 
-let powerBusy = false;
 $("powerBtn").addEventListener("click", async () => {
   if (powerBusy) return;
   const selected = state.nodes.find((n) => n.id === state.selectedId);
@@ -293,7 +358,7 @@ $("powerBtn").addEventListener("click", async () => {
     return;
   }
   powerBusy = true;
-  $("powerLabel").textContent = state.connected ? t("disconnecting") : t("connecting");
+  $("powerBtn").textContent = state.connected ? t("disconnecting") : t("connecting");
   try {
     if (!state.connected) {
       const res = await bridge.startCore({
@@ -313,6 +378,7 @@ $("powerBtn").addEventListener("click", async () => {
         return;
       }
       state.connected = false;
+      state.traffic = { upRate: 0, downRate: 0, upTotal: 0, downTotal: 0 };
     }
   } catch (e) {
     alert(cleanError(e));
@@ -383,6 +449,7 @@ if (bridge && bridge.getLaunchAtLogin) {
 
 // ---- about ----
 $("aboutClose").addEventListener("click", () => { $("aboutModal").hidden = true; });
+if ($("aboutBtn")) $("aboutBtn").addEventListener("click", () => { $("aboutModal").hidden = false; });
 $("aboutModal").addEventListener("click", (e) => {
   if (e.target === $("aboutModal")) $("aboutModal").hidden = true;
 });
@@ -417,19 +484,26 @@ applyI18n();
 // Refresh on launch when the saved subscription is older than 6h.
 autoUpdateSubscription(false);
 
-document.querySelectorAll(".nav-item").forEach((item) => {
-  item.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach((i) => i.classList.toggle("active", i === item));
-    if (item.dataset.page === "subscriptions") {
-      $("subUrl").value = state.subUrl || "";
-      $("importModal").hidden = false;
+// ---- dock navigation + cards ----
+for (const item of document.querySelectorAll(".dock-item")) {
+  item.addEventListener("click", () => showTab(item.dataset.tab));
+}
+$("profileBtn").addEventListener("click", () => showTab("config"));
+$("proxyCard").addEventListener("click", () => showTab("nodes"));
+$("nodesBack").addEventListener("click", () => showTab("home"));
+
+// ---- live traffic (1s poll while connected) ----
+async function pollTraffic() {
+  if (!state.connected || !bridge || !bridge.getTraffic) return;
+  try {
+    const res = await bridge.getTraffic();
+    if (res && res.ok) {
+      state.traffic = {
+        upRate: res.upRate || 0, downRate: res.downRate || 0,
+        upTotal: res.upTotal || 0, downTotal: res.downTotal || 0,
+      };
+      renderTraffic();
     }
-    if (item.dataset.page === "about") $("aboutModal").hidden = false;
-    if (item.dataset.page === "settings") {
-      $("settingsCard").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    if (item.dataset.page === "nodes") {
-      $("nodeGrid").scrollIntoView({ behavior: "smooth" });
-    }
-  });
-});
+  } catch { /* core controller briefly unavailable: keep last values */ }
+}
+setInterval(pollTraffic, 1000);

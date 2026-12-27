@@ -8,93 +8,198 @@
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand">
+  <header class="topbar">
+    <button class="profile" id="profileBtn" type="button">
       <img class="logo" src="logo.png" alt="VantaProxy">
-      <div>
-        <div class="brand-name">VantaProxy</div>
-        <div class="brand-sub" data-i18n="brandSub">让通知准时到达</div>
-      </div>
-    </div>
-    <nav class="nav">
-      <button class="nav-item active" data-page="home"><span class="nav-ico">⌂</span><span data-i18n="navHome">主页</span></button>
-      <button class="nav-item" data-page="nodes"><span class="nav-ico">◎</span><span data-i18n="navNodes">节点</span></button>
-      <button class="nav-item" data-page="subscriptions"><span class="nav-ico">▤</span><span data-i18n="navSubs">订阅</span></button>
-      <button class="nav-item" data-page="settings"><span class="nav-ico">⚙</span><span data-i18n="navSettings">设置</span></button>
-      <button class="nav-item" data-page="about"><span class="nav-ico">ⓘ</span><span data-i18n="navAbout">关于</span></button>
-    </nav>
-    <div class="sidebar-card">
-      <img class="sidebar-cat" src="logo.png" alt="">
-      <div class="sidebar-card-title" data-i18n="guardTitle">通知守护</div>
-      <p data-i18n="guardSub">推送直连 · 切换不断连</p>
-    </div>
-    <div class="sidebar-foot">
-      <div class="status-dot" id="statusDot"></div>
-      <span id="statusText">未连接</span>
-      <span class="version">27.0.1-alpha</span>
-    </div>
-  </aside>
+      <span class="profile-text">
+        <span class="profile-name" id="profileName">VantaProxy</span>
+        <span class="profile-sub" id="statusLine">未连接</span>
+      </span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button class="start-btn" id="powerBtn" type="button">启动</button>
+  </header>
 
-  <main class="main">
-    <header class="hero">
-      <div>
-        <div class="badge" id="alphaBadge">27.0.1-alpha</div>
-        <h1 id="heroTitle">未连接</h1>
-        <p id="heroSub">选择一个节点，点开关开始</p>
+  <main class="pages">
+    <!-- 总览 -->
+    <section class="page active" id="page-home">
+      <div class="card mode-card">
+        <div class="card-head">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2.4"/><circle cx="19" cy="5" r="2.4"/><path d="M7 17.5C11 15 13 9 16.5 6.5"/></svg>
+          <span data-i18n="runMode">运行模式</span>
+        </div>
+        <div class="mode-seg" id="modeSwitch" role="tablist">
+          <button type="button" data-mode="global">
+            <span class="mode-name" data-i18n="modeGlobal">全局</span>
+            <span class="mode-hint" data-i18n="modeGlobalHint">全部走代理</span>
+          </button>
+          <button type="button" data-mode="rule" class="active">
+            <span class="mode-name" data-i18n="modeRule">规则</span>
+            <span class="mode-hint" data-i18n="modeRuleHint">需要时才走代理</span>
+          </button>
+          <button type="button" data-mode="direct">
+            <span class="mode-name" data-i18n="modeDirect">直连</span>
+            <span class="mode-hint" data-i18n="modeDirectHint">全部直连</span>
+          </button>
+        </div>
       </div>
-      <div class="power-wrap">
-        <button class="power" id="powerBtn" aria-label="连接开关">
-          <span class="power-ring"></span>
-          <span class="power-icon">⏻</span>
+
+      <div class="split">
+        <button class="card link-card" id="proxyCard" type="button">
+          <span class="card-head">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <span data-i18n="proxyCard">代理节点</span>
+            <svg class="chev right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+          <span class="big-num" id="proxyCount">0</span>
+          <span class="card-sub" id="proxyGroups">AUTO · PROXY</span>
+          <span class="card-sub dim" id="proxySelected"></span>
         </button>
-        <div class="power-label" id="powerLabel">点击连接</div>
-      </div>
-    </header>
 
-    <section class="toolbar">
-      <div class="segmented" id="modeSwitch">
-        <button data-mode="rule" class="active" data-i18n="modeRule">规则</button>
-        <button data-mode="global">Global</button>
-        <button data-mode="direct">Direct</button>
+        <div class="card traffic-card">
+          <div class="card-head">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h4l2.5-6 4 10 2.5-4H21"/></svg>
+            <span data-i18n="trafficCard">实时流量</span>
+          </div>
+          <div class="traffic-cols">
+            <div class="traffic-col">
+              <span class="traffic-label up">
+                <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                <span data-i18n="upload">上传</span>
+              </span>
+              <span class="traffic-rate" id="upRate">0 Kbps</span>
+              <span class="card-sub dim" id="upTotal"></span>
+            </div>
+            <div class="traffic-col">
+              <span class="traffic-label down">
+                <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+                <span data-i18n="download">下载</span>
+              </span>
+              <span class="traffic-rate" id="downRate">0 Kbps</span>
+              <span class="card-sub dim" id="downTotal"></span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="toolbar-actions">
-        <button class="btn ghost" id="testBtn" data-i18n="test">测速</button>
-        <button class="btn primary" id="importBtn" data-i18n="importSub">导入订阅</button>
+
+      <div class="card rules-card">
+        <div class="card-head">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 7.8-7 10-4-2.2-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+          <span data-i18n="rulesCard">分流规则</span>
+        </div>
+        <div class="rules-name" data-i18n="defaultRules">Vanta 默认规则</div>
+        <div class="card-sub" id="rulesDetail"></div>
+        <div class="card-sub dim" data-i18n="noticeBody">推送通道（APNs / FCM）直连，切换节点不断开现有连接，Telegram 通知不再迟到。</div>
+      </div>
+      <p class="status-msg" id="homeMsg"></p>
+    </section>
+
+    <!-- 节点列表（代理卡进入） -->
+    <section class="page" id="page-nodes">
+      <div class="page-head">
+        <button class="back-btn" id="nodesBack" type="button">
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          <span data-i18n="backBtn">返回</span>
+        </button>
+        <h2 data-i18n="nodesTitle">选择节点</h2>
+        <span class="page-head-count" id="nodeCount"></span>
+        <button class="btn ghost small" id="testBtn" data-i18n="test">测速</button>
+      </div>
+      <section class="node-list" id="nodeGrid"></section>
+      <p class="empty" id="emptyHint" hidden data-i18n="emptyHint">还没有节点，点「导入订阅」添加。</p>
+    </section>
+
+    <!-- 配置 -->
+    <section class="page" id="page-config">
+      <div class="card">
+        <div class="card-head">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+          <span data-i18n="currentConfig">当前配置</span>
+        </div>
+        <div class="rules-name" id="configName">VantaProxy</div>
+        <div class="card-sub" id="subStatus"></div>
+        <div class="config-actions">
+          <button class="btn primary" id="importBtn" data-i18n="importSub">导入订阅</button>
+          <button class="btn ghost" id="poolBtn2" data-i18n="poolBtn">一键导入 pool-filter 节点池</button>
+        </div>
+        <p class="pool-note" data-i18n="poolNote">pool-filter 是公开免费节点池，节点由志愿者提供，质量与可用性不保证，请勿用于敏感用途。</p>
+        <label class="setting-row">
+          <span class="setting-text">
+            <span data-i18n="autoUpdate">订阅自动更新</span>
+            <small data-i18n="autoUpdateHint">每 6 小时自动刷新已保存的订阅</small>
+          </span>
+          <input type="checkbox" class="switch" id="autoUpdateToggle" checked>
+        </label>
       </div>
     </section>
 
-    <section class="notice-card">
-      <div class="notice-title" data-i18n="noticeTitle">通知守护已开启</div>
-      <p data-i18n="noticeBody">推送通道（APNs / FCM）直连，切换节点不断开现有连接，Telegram 通知不再迟到。</p>
-    </section>
-
-    <section class="settings-card" id="settingsCard">
-      <div class="settings-head" data-i18n="settingsTitle">设置</div>
-      <div class="settings-grid">
-        <label class="setting-item"><span data-i18n="language">界面语言</span>
+    <!-- 更多 -->
+    <section class="page" id="page-more">
+      <div class="card" id="settingsCard">
+        <div class="card-head">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+          <span data-i18n="settingsTitle">设置</span>
+        </div>
+        <label class="setting-row">
+          <span class="setting-text"><span data-i18n="language">界面语言</span></span>
           <select id="langSelect"></select>
         </label>
-        <label class="setting-item"><span data-i18n="kernel">代理内核</span>
+        <label class="setting-row">
+          <span class="setting-text">
+            <span data-i18n="kernel">代理内核</span>
+            <small data-i18n="kernelHint">切换内核后重新连接生效</small>
+          </span>
           <select id="kernelSelect">
             <option value="singbox">sing-box</option>
             <option value="mihomo">Clash (mihomo)</option>
           </select>
-          <small data-i18n="kernelHint">切换内核后重新连接生效</small>
         </label>
-        <label class="setting-item check"><input type="checkbox" id="autoUpdateToggle" checked>
-          <span><span data-i18n="autoUpdate">订阅自动更新</span><small data-i18n="autoUpdateHint">每 6 小时自动刷新已保存的订阅</small></span>
-        </label>
-        <label class="setting-item check"><input type="checkbox" id="launchToggle">
-          <span><span data-i18n="launchAtLogin">开机自启</span><small data-i18n="launchHint">登录 Windows 后自动启动 VantaProxy</small></span>
+        <label class="setting-row">
+          <span class="setting-text">
+            <span data-i18n="launchAtLogin">开机自启</span>
+            <small data-i18n="launchHint">登录 Windows 后自动启动 VantaProxy</small>
+          </span>
+          <input type="checkbox" class="switch" id="launchToggle">
         </label>
       </div>
-      <p class="settings-status" id="subStatus"></p>
-    </section>
 
-    <div class="section-head"><h2 data-i18n="nodes">节点</h2><span id="nodeCount"></span></div>
-    <section class="node-grid" id="nodeGrid"></section>
-    <p class="empty" id="emptyHint" hidden data-i18n="emptyHint">还没有节点，点「导入订阅」添加。</p>
+      <div class="card about-card">
+        <div class="about-hero">
+          <img class="about-logo" src="logo.png" alt="VantaProxy">
+          <div>
+            <div class="rules-name" data-i18n="aboutTitle">关于 VantaProxy</div>
+            <div class="card-sub" id="aboutVersion">27.0.1-alpha</div>
+          </div>
+        </div>
+        <div class="about-links">
+          <a href="https://vantaproxy.github.io" target="_blank" rel="noreferrer"><span data-i18n="aboutWebsite">官方网站</span><small>vantaproxy.github.io</small></a>
+          <a href="https://github.com/vantaproxy/vantaproxy" target="_blank" rel="noreferrer"><span data-i18n="aboutRepo">GitHub 仓库</span><small>github.com/vantaproxy/vantaproxy</small></a>
+          <a href="https://github.com/vantaproxy/vantaproxy/issues" target="_blank" rel="noreferrer"><span data-i18n="aboutFeedback">问题反馈</span><small>GitHub Issues</small></a>
+        </div>
+        <p class="about-text" data-i18n="aboutLicense">本软件以 GPL-3.0 许可证开源，含 mihomo（GPL-3.0）与 sing-box 组件。</p>
+        <p class="about-text" data-i18n="aboutCore">内核：sing-box 1.15.0-beta.3（beta）与 mihomo，感谢其作者与社区。</p>
+        <p class="about-text warn" data-i18n="aboutDisclaimer">免责声明：VantaProxy 只是一款代理工具，不提供任何节点；节点与订阅请自行获取并遵守当地法律法规。</p>
+        <p class="about-text warn" data-i18n="aboutAlpha">Alpha 警告：这是测试版，可能存在 Bug、闪退或连接失败，请勿在重要场景中依赖它。</p>
+        <button class="btn ghost small" id="aboutBtn" data-i18n="navAbout">关于</button>
+      </div>
+    </section>
   </main>
+
+  <nav class="dock" id="dock">
+    <span class="dock-orbit" aria-hidden="true"></span>
+    <button type="button" class="dock-item active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="2.6"/></svg>
+      <span data-i18n="tabOverview">总览</span>
+    </button>
+    <button type="button" class="dock-item" data-tab="config">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+      <span data-i18n="navSubs">订阅</span>
+    </button>
+    <button type="button" class="dock-item" data-tab="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+      <span data-i18n="tabMore">更多</span>
+    </button>
+  </nav>
 </div>
 
 <div class="modal-backdrop" id="importModal" hidden>
@@ -121,18 +226,12 @@
 
 <div class="modal-backdrop" id="aboutModal" hidden>
   <div class="modal about-modal">
-    <div class="about-hero">
+    <div class="about-hero center">
       <img class="about-logo" src="logo.png" alt="VantaProxy">
       <h2 data-i18n="aboutTitle">关于 VantaProxy</h2>
-      <p class="about-version" id="aboutVersion">27.0.1-alpha</p>
-    </div>
-    <div class="about-links">
-      <a href="https://vantaproxy.github.io" target="_blank" rel="noreferrer"><span data-i18n="aboutWebsite">官方网站</span><small>vantaproxy.github.io</small></a>
-      <a href="https://github.com/vantaproxy/vantaproxy" target="_blank" rel="noreferrer"><span data-i18n="aboutRepo">GitHub 仓库</span><small>github.com/vantaproxy/vantaproxy</small></a>
-      <a href="https://github.com/vantaproxy/vantaproxy/issues" target="_blank" rel="noreferrer"><span data-i18n="aboutFeedback">问题反馈</span><small>GitHub Issues</small></a>
+      <p class="about-version" id="aboutVersionModal">27.0.1-alpha</p>
     </div>
     <p class="about-text" data-i18n="aboutLicense">本软件以 GPL-3.0 许可证开源，含 mihomo（GPL-3.0）与 sing-box 组件。</p>
-    <p class="about-text" data-i18n="aboutCore">内核：sing-box 1.15.0-beta.3（beta）与 mihomo，感谢其作者与社区。</p>
     <p class="about-text warn" data-i18n="aboutDisclaimer">免责声明：VantaProxy 只是一款代理工具，不提供任何节点；节点与订阅请自行获取并遵守当地法律法规。</p>
     <p class="about-text warn" data-i18n="aboutAlpha">Alpha 警告：这是测试版，可能存在 Bug、闪退或连接失败，请勿在重要场景中依赖它。</p>
     <div class="modal-actions">
