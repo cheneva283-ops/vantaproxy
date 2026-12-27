@@ -33,6 +33,7 @@ const { testNodes } = loadCore("latency.js");
 
 const MIXED_PORT = 2080;
 const MIHOMO_CONTROLLER_PORT = 9091;
+const SINGBOX_CONTROLLER_PORT = 9090;
 const MAX_LOG_LINES = 500;
 const CORE_START_TIMEOUT_MS = 12000;
 
@@ -65,6 +66,11 @@ const coreState = {
   exitCode: null,
 };
 const logLines = [];
+// Traffic stats: both cores expose a Clash-compatible controller.
+// sing-box clash_api listens on 9090 (no secret), mihomo
+// external-controller on 9091 (random secret, kept only here).
+let controllerSecret = "";
+let trafficSample = null; // {at, upTotal, downTotal} for rate deltas
 
 // UI language for tray labels (renderer owns the full string table and
 // pushes its choice here; persisted so the tray matches on next launch).
@@ -428,6 +434,8 @@ async function doStartCore(opts) {
     }
   }
 
+  controllerSecret = mihomoSecret;
+  trafficSample = null;
   coreState.running = true;
   coreState.pid = proc.pid;
   coreState.mode = opts.mode || "rule";
@@ -457,6 +465,8 @@ function startCore(opts) {
 
 async function stopCore() {
   stoppingCore = true;
+  controllerSecret = "";
+  trafficSample = null;
   restoreSystemProxy();
   const proc = coreProcess;
   coreProcess = null;
@@ -550,7 +560,7 @@ function createWindow() {
     height: 720,
     minWidth: 880,
     minHeight: 600,
-    backgroundColor: "#171021",
+    backgroundColor: "#060D1A",
     title: "VantaProxy",
     icon: path.join(__dirname, "logo.png"),
     webPreferences: {
@@ -657,7 +667,7 @@ async function runAutomation(win) {
       }
       if (process.env.VANTAPROXY_SCREENSHOT_ABOUT === "1") {
         await win.webContents.executeJavaScript(
-          `document.querySelector('[data-page="about"]')?.click()`
+          `document.getElementById("aboutBtn")?.click()`
         ).catch(() => {});
       }
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -698,6 +708,41 @@ ipcMain.handle("core:start", async (_e, opts) => startCore(opts || {}));
 ipcMain.handle("core:stop", async () => stopCore());
 ipcMain.handle("core:status", async () => coreStatus());
 ipcMain.handle("core:logs", async () => [...logLines]);
+
+// Live traffic via the core controller /connections totals; rate is
+// the delta since the previous sample. Totals are per core run, so
+// they reset naturally on every (re)connect.
+ipcMain.handle("core:traffic", async () => {
+  if (!coreState.running) {
+    return { ok: false, upRate: 0, downRate: 0, upTotal: 0, downTotal: 0 };
+  }
+  const isMihomo = coreState.kernel === "mihomo";
+  const port = isMihomo ? MIHOMO_CONTROLLER_PORT : SINGBOX_CONTROLLER_PORT;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/connections`, {
+      headers: isMihomo && controllerSecret
+        ? { Authorization: `Bearer ${controllerSecret}` } : {},
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const upTotal = Number(data.uploadTotal || 0);
+    const downTotal = Number(data.downloadTotal || 0);
+    const now = Date.now();
+    let upRate = 0;
+    let downRate = 0;
+    if (trafficSample && now > trafficSample.at) {
+      const secs = (now - trafficSample.at) / 1000;
+      upRate = Math.max(0, (upTotal - trafficSample.upTotal) / secs);
+      downRate = Math.max(0, (downTotal - trafficSample.downTotal) / secs);
+    }
+    trafficSample = { at: now, upTotal, downTotal };
+    return { ok: true, upRate, downRate, upTotal, downTotal };
+  } catch (e) {
+    return { ok: false, upRate: 0, downRate: 0, upTotal: 0, downTotal: 0,
+      error: sanitize(e.message) };
+  }
+});
 
 // Launch-at-login via the OS login item (Windows registry Run key under
 // the hood). Only meaningful for the packaged app; in dev the exe is

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("vantaProxy", {
   stopCore: () => ipcRenderer.invoke("core:stop"),
   getCoreStatus: () => ipcRenderer.invoke("core:status"),
   getCoreLogs: () => ipcRenderer.invoke("core:logs"),
+  getTraffic: () => ipcRenderer.invoke("core:traffic"),
   getLaunchAtLogin: () => ipcRenderer.invoke("settings:get-launch-at-login"),
   setLaunchAtLogin: (enabled) =>
     ipcRenderer.invoke("settings:set-launch-at-login", Boolean(enabled)),
