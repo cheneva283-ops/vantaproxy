@@ -24,7 +24,7 @@
 到 [Releases](https://github.com/vantaproxy/vantaproxy/releases) 下载：
 
 - **Windows**：安装版（Setup）与便携版，未签名，首次运行 SmartScreen 可能弹出提示，确认来源后选择“仍要运行”。
-- **Android**：APK 按架构拆分（arm64-v8a / armeabi-v7a / x86_64 / universal），大多数手机选 **arm64-v8a**；不确定就选 universal。首次连接需同意系统 VPN 授权弹窗。
+- **Android**：APK 按架构拆分（arm64-v8a / armeabi-v7a / x86_64 / universal），大多数手机选 **arm64-v8a**；不确定就选 universal。APK 已用正式 keystore 签名，升级安装无需先卸载。首次连接需同意系统 VPN 授权弹窗。
 
 ## 使用
 
@@ -47,7 +47,7 @@
 ## 未完成
 
 - 安卓双内核 Clash (mihomo)（下个版本；本版设置中为禁用态）
-- 代码签名（Windows 签名证书 / Android 正式 keystore）
+- Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，计划申请 SignPath 开源免费签名）
 - 流量统计与订阅用量/到期显示
 - 节点延迟测速与排序
 - 二维码导入
@@ -67,3 +67,9 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 > [!WARNING]
 > 转账时请务必选择 **TRC20** 网络，选错网络可能到不了账。
+
+## 代码签名政策
+
+Windows 版计划通过 SignPath Foundation 开源免费签名。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation

@@ -24,7 +24,7 @@ A blue-black Windows + Android proxy client that keeps notifications working: pu
 Get builds from [Releases](https://github.com/vantaproxy/vantaproxy/releases):
 
 - **Windows**: Setup installer and portable build, unsigned. SmartScreen may warn on first run; verify the source, then choose "Run anyway".
-- **Android**: APKs split by architecture (arm64-v8a / armeabi-v7a / x86_64 / universal). Most phones should pick **arm64-v8a**; pick universal if unsure. Accept the system VPN permission prompt on first connection.
+- **Android**: APKs split by architecture (arm64-v8a / armeabi-v7a / x86_64 / universal). Most phones should pick **arm64-v8a**; pick universal if unsure. APKs are signed with the release keystore, so upgrades install over the old version. Accept the system VPN permission prompt on first connection.
 
 ## Usage
 
@@ -47,7 +47,7 @@ Core binaries are downloaded from upstream official releases at build time and a
 ## Not yet done
 
 - Android dual core Clash (mihomo) (next version; shown disabled in Settings in this version)
-- Code signing (Windows certificate / Android release keystore)
+- Windows code signing (Android APKs are release-signed; Windows is not signed yet, SignPath free open-source signing planned)
 - Traffic statistics and subscription usage/expiry display
 - Node latency testing and sorting
 - QR-code import
@@ -67,3 +67,11 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 > [!WARNING]
 > Make sure to choose the **TRC20** network when sending; the wrong network may lose the funds.
+
+## Code signing policy
+
+Windows builds are planned to be signed through the SignPath Foundation free
+open-source program. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for
+the signing roles, build process, and manual approval flow.
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation
