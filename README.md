@@ -47,7 +47,7 @@
 ## 未完成
 
 - 安卓双内核 Clash (mihomo)（下个版本；本版设置中为禁用态）
-- Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，计划申请 SignPath 开源免费签名）
+- Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，SignPath 免费签名申请暂未通过，待项目获得更广认可后重新申请）
 - 流量统计与订阅用量/到期显示
 - 节点延迟测速与排序
 - 二维码导入
@@ -70,6 +70,6 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 ## 代码签名政策
 
-Windows 版计划通过 SignPath Foundation 开源免费签名。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+Windows 版暂未签名；SignPath Foundation 免费签名申请暂未通过，待项目获得更广认可后重新申请。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
