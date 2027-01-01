@@ -198,7 +198,7 @@
       dns: {
         servers: [
           { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
-          { tag: "local", type: "local", detour: "direct" },
+          { tag: "local", type: "local" }, // no detour: empty direct outbound breaks SSTP on 1.15
         ],
         rules: [
           { domain_suffix: rules.PUSH_DIRECT_SUFFIXES, server: "local" },
