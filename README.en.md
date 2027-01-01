@@ -1,6 +1,6 @@
 # VantaProxy
 
-A blue-black Windows + Android proxy client that keeps notifications working: push channels (APNs / FCM) go direct, and switching nodes does not drop existing connections.
+A minimal blue-black Windows + Android proxy client that keeps notifications working: push channels (APNs / FCM) go direct, and switching nodes does not drop existing connections.
 
 [中文](README.md)
 
@@ -47,7 +47,7 @@ Core binaries are downloaded from upstream official releases at build time and a
 ## Not yet done
 
 - Android dual core Clash (mihomo) (next version; shown disabled in Settings in this version)
-- Windows code signing (Android APKs are release-signed; Windows is not signed yet, SignPath free open-source signing planned)
+- Windows code signing (Android APKs are release-signed; Windows is not signed yet, SignPath free signing application not approved yet; will reapply after broader recognition)
 - Traffic statistics and subscription usage/expiry display
 - Node latency testing and sorting
 - QR-code import
@@ -70,8 +70,8 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 ## Code signing policy
 
-Windows builds are planned to be signed through the SignPath Foundation free
+Windows builds are not signed yet. The SignPath Foundation free-signing application was not approved yet; we will reapply after broader recognition. Original plan: SignPath Foundation free
 open-source program. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for
 the signing roles, build process, and manual approval flow.
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation
+

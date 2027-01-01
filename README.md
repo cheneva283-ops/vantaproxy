@@ -1,6 +1,6 @@
 # VantaProxy
 
-蓝黑界面的 Windows + Android 代理客户端，注重通知不异常：推送通道（APNs / FCM）直连、切换节点不断开已有连接。
+蓝黑极简界面的 Windows + Android 代理客户端（扁平排版、细线分隔、无多余装饰），注重通知不异常：推送通道（APNs / FCM）直连、切换节点不断开已有连接。
 
 [English](README.en.md)
 
