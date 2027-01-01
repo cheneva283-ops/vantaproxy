@@ -11,7 +11,7 @@ import org.json.JSONObject
  * eagerly):
  *
  * - DNS servers use the typed format ({type:https,server,detour} /
- *   {type:local,detour}); the legacy `address` field and the `dns`
+ *   {type:local}); the legacy `address` field and the `dns`
  *   outbound are gone, DNS hijacking is a route rule action.
  * - Route rules start with sniff, then hijack-dns, then private-CIDR
  *   and push-channel (FCM/APNs) direct rules so notifications are never
@@ -141,7 +141,8 @@ object SingBoxConfig {
                     put(JSONObject().apply {
                         put("type", "local")
                         put("tag", "local")
-                        put("detour", "direct")
+                        // No detour: "direct" is an empty outbound in
+                        // sing-box 1.15 and breaks SSTP endpoints.
                     })
                 })
                 put("rules", dnsRules)

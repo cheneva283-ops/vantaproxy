@@ -57,7 +57,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -87,9 +86,9 @@ const val POOL_FILTER_URL =
 private const val AUTO_UPDATE_INTERVAL_MS = 6L * 60 * 60 * 1000
 // Deep blue-black brand palette with ice-blue accents (not pure black).
 private val Bg = Color(0xFF060D1A)
-private val Panel = Color(0xFF101B30)
-private val Panel2 = Color(0xFF16263F)
-private val Panel3 = Color(0xFF1D3153)
+private val Panel = Color(0xFF070E1A) // flat: same as Bg, sections split by spacing
+private val Panel2 = Color(0xFF0A1526)
+private val Panel3 = Color(0xFF0E1E38)
 private val AccentBlue = Color(0xFF2E8CFF)
 private val AccentBlue2 = Color(0xFF6FC3FF)
 private val AccentBlue3 = Color(0xFFB9E2FF)
@@ -497,7 +496,7 @@ fun VantaProxyApp(
     Box(Modifier.fillMaxSize().background(Bg)) {
         Column(
             Modifier.fillMaxSize()
-                .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp)
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 92.dp)
         ) {
             // Top bar: profile + start/stop pill.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -511,9 +510,8 @@ fun VantaProxyApp(
                     Image(
                         painter = painterResource(R.drawable.logo),
                         contentDescription = "VantaProxy",
-                        modifier = Modifier.size(48.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .border(1.5.dp, AccentBlue3, RoundedCornerShape(15.dp)),
+                        modifier = Modifier.size(36.dp)
+                                .clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Fit,
                     )
                     Spacer(Modifier.width(12.dp))
@@ -548,7 +546,7 @@ fun VantaProxyApp(
                         }
                     },
                     enabled = nodes.isNotEmpty(),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (connected) Panel3 else AccentBlue,
                         contentColor = if (connected) AccentBlue3 else Color.White,
@@ -596,8 +594,7 @@ fun VantaProxyApp(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clip(RoundedCornerShape(999.dp))
-                                .background(Panel)
+                            modifier = Modifier
                                 .clickable { tab = "home" }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
@@ -618,7 +615,7 @@ fun VantaProxyApp(
                     }
                     Spacer(Modifier.height(14.dp))
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
                         modifier = Modifier.weight(1f),
                     ) {
                         items(nodes) { node ->
@@ -630,7 +627,7 @@ fun VantaProxyApp(
                                         Panel
                                     }
                                 ),
-                                shape = RoundedCornerShape(24.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 modifier = Modifier.fillMaxWidth()
                                     .clickable {
                                         selected = node.name
@@ -682,7 +679,7 @@ fun VantaProxyApp(
                             onClick = { runConnectivityTest() },
                             enabled = !testing,
                             modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(8.dp),
                         ) {
                             Text(if (testing) tr("testing") else tr("testConn"))
                         }
@@ -696,7 +693,7 @@ fun VantaProxyApp(
                     ) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(20.dp)) {
@@ -722,7 +719,7 @@ fun VantaProxyApp(
                                 Button(
                                     onClick = { showImport = true },
                                     enabled = !importing,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.fillMaxWidth().height(50.dp),
                                 ) {
                                     Text(
@@ -735,7 +732,7 @@ fun VantaProxyApp(
                                 OutlinedButton(
                                     onClick = { showImport = true },
                                     enabled = !importing,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.fillMaxWidth().height(50.dp),
                                 ) { Text(tr("poolBtn")) }
                                 Spacer(Modifier.height(8.dp))
@@ -773,7 +770,7 @@ fun VantaProxyApp(
                     ) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(20.dp)) {
@@ -833,7 +830,7 @@ fun VantaProxyApp(
                         }
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth()
                                 .clickable { showAbout = true },
                         ) {
@@ -844,12 +841,8 @@ fun VantaProxyApp(
                                 Image(
                                     painter = painterResource(R.drawable.logo),
                                     contentDescription = "VantaProxy",
-                                    modifier = Modifier.size(56.dp)
-                                        .clip(RoundedCornerShape(17.dp))
-                                        .border(
-                                            1.5.dp, AccentBlue3,
-                                            RoundedCornerShape(17.dp),
-                                        ),
+                                    modifier = Modifier.size(44.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                     contentScale = ContentScale.Fit,
                                 )
                                 Spacer(Modifier.width(14.dp))
@@ -877,15 +870,14 @@ fun VantaProxyApp(
                         // Outbound mode: horizontal three-segment capsule.
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(20.dp)) {
                                 CardHead("route", tr("runMode"))
                                 Row(
                                     modifier = Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFF040A16))
+                                        .background(Color.Transparent)
                                         .padding(5.dp),
                                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
@@ -898,17 +890,13 @@ fun VantaProxyApp(
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier.weight(1f)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(
-                                                    if (active) AccentBlue
-                                                    else Color.Transparent
-                                                )
+.background(Color.Transparent)
                                                 .clickable { mode = key }
                                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                                         ) {
                                             Text(
                                                 label,
-                                                color = if (active) Color.White else Muted,
+                                                color = if (active) AccentBlue2 else Muted,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp, maxLines = 1,
                                             )
@@ -934,7 +922,7 @@ fun VantaProxyApp(
                         ) {
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Panel),
-                                shape = RoundedCornerShape(28.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 modifier = Modifier.weight(1f)
                                     .clickable { tab = "nodes" },
                             ) {
@@ -971,7 +959,7 @@ fun VantaProxyApp(
                             }
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Panel),
-                                shape = RoundedCornerShape(28.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 modifier = Modifier.weight(1.15f),
                             ) {
                                 Column(Modifier.padding(18.dp)) {
@@ -1038,7 +1026,7 @@ fun VantaProxyApp(
                         // Routing rules card.
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(20.dp)) {
@@ -1065,16 +1053,17 @@ fun VantaProxyApp(
             }
         }
 
-        // Floating orbit dock.
+        // Flat bottom nav bar (hairline on top, no floating dock).
         Box(
             Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xE60D1A2E))
-                .border(1.dp, Color(0x4796CDFF), RoundedCornerShape(999.dp))
-                .padding(7.dp)
+                .fillMaxWidth()
+                .background(Bg)
+                .padding(vertical = 10.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 listOf(
                     Triple("home", "orbit", tr("tabOverview")),
                     Triple("config", "layers", tr("navSubs")),
@@ -1083,20 +1072,19 @@ fun VantaProxyApp(
                     val active = tab == key || (tab == "nodes" && key == "home")
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(if (active) AccentBlue else Color.Transparent)
+                        modifier = Modifier
                             .clickable { tab = key }
-                            .padding(horizontal = 30.dp, vertical = 8.dp),
+                            .padding(horizontal = 24.dp, vertical = 4.dp),
                     ) {
                         LineIcon(
                             icon,
-                            if (active) Color.White else Muted,
-                            23.dp,
+                            if (active) AccentBlue2 else Muted,
+                            21.dp,
                         )
                         Text(
                             label,
-                            color = if (active) Color.White else Muted,
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            color = if (active) AccentBlue2 else Muted,
+                            fontSize = 11.sp,
                         )
                     }
                 }
@@ -1170,12 +1158,8 @@ fun CardHead(icon: String, title: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(bottom = 14.dp),
     ) {
-        LineIcon(icon, AccentBlue2, 21.dp)
-        Spacer(Modifier.width(9.dp))
-        Text(
-            title, color = AccentBlue2,
-            fontWeight = FontWeight.Bold, fontSize = 16.sp,
-        )
+        // Minimal: plain muted section label, no icon.
+        Text(title, color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -1300,9 +1284,8 @@ fun AboutDialog(lang: String, onDismiss: () -> Unit) {
                 Image(
                     painter = painterResource(R.drawable.logo),
                     contentDescription = "VantaProxy",
-                    modifier = Modifier.size(84.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .border(2.dp, AccentBlue3, RoundedCornerShape(24.dp)),
+                    modifier = Modifier.size(56.dp)
+                        .clip(RoundedCornerShape(12.dp)),
                     contentScale = ContentScale.Fit,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -1319,7 +1302,7 @@ fun AboutDialog(lang: String, onDismiss: () -> Unit) {
                     OutlinedButton(
                         onClick = { open(url) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(8.dp),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(tr(key), color = AccentBlue, fontWeight = FontWeight.Bold)
