@@ -256,7 +256,7 @@ test("sing-box config: dns / route format", () => {
   const config = buildConfig(nodes, { mode: "rule", tun: true });
   assert.deepEqual(config.dns.servers, [
     { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
-    { tag: "local", type: "local", detour: "direct" },
+    { tag: "local", type: "local" },
   ]);
   assert.equal(config.route.default_domain_resolver, "local");
   assert.deepEqual(config.route.rules[0], { action: "sniff" });
