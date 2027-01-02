@@ -79,7 +79,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // VantaProxy UI — blue-black + blue-white, minimal professional
-const val APP_VERSION = "27.0.1-alpha"
+const val APP_VERSION = "27.0.2-alpha"
 // Public free node pool (quality not guaranteed); no private links baked in.
 const val POOL_FILTER_URL =
     "https://cheneva283-ops.github.io/pool-filter/nodes.txt"

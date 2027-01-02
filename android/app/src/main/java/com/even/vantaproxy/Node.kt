@@ -685,7 +685,7 @@ object SubscriptionFetcher {
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "VantaProxy/27.0.1-alpha")
+                setRequestProperty("User-Agent", "VantaProxy/27.0.2-alpha")
                 setRequestProperty("Accept", "*/*")
             }
             try {
