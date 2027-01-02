@@ -47,7 +47,7 @@
     const doFetch = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
     if (!doFetch) throw new Error("no fetch implementation available");
     const res = await doFetch(url, {
-      headers: { "User-Agent": "VantaProxy/27.0.1-alpha" },
+      headers: { "User-Agent": "VantaProxy/27.0.2-alpha" },
     });
     if (!res.ok) throw new Error(`subscription fetch failed: HTTP ${res.status}`);
     const body = await res.text();
