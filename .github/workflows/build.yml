@@ -317,7 +317,7 @@ jobs:
             android-screenshot.png
           if-no-files-found: ignore
 
-  # Tag push (e.g. 27.0.1-alpha) publishes a GitHub Release from the
+  # Tag push (e.g. 27.0.2-alpha) publishes a GitHub Release from the
   # installers built in this same run. Screenshots / ready JSON from the
   # artifacts are test evidence only and are never attached: they can
   # contain subscription node names.
