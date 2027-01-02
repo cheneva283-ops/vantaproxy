@@ -42,7 +42,7 @@
       "ru"
     ],
     "nsis": {
-      "artifactName": "VantaProxy Setup 27.0.1-alpha.${ext}",
+      "artifactName": "VantaProxy Setup 27.0.2-alpha.${ext}",
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
@@ -51,7 +51,7 @@
       "runAfterFinish": true
     },
     "portable": {
-      "artifactName": "VantaProxy 27.0.1-alpha.${ext}"
+      "artifactName": "VantaProxy 27.0.2-alpha.${ext}"
     }
   },
   "description": "VantaProxy - Windows proxy client (Electron shell, sing-box core)",
@@ -69,6 +69,6 @@
     "prestart": "node scripts/prepare.js",
     "start": "electron ."
   },
-  "version": "27.0.1-alpha",
+  "version": "27.0.2-alpha",
   "license": "GPL-3.0-only"
 }
