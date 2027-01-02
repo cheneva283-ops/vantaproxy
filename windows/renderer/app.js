@@ -2,7 +2,7 @@
 // and as a plain browser UI prototype (falls back to local parsing).
 "use strict";
 
-const APP_VERSION = "27.0.1-alpha";
+const APP_VERSION = "27.0.2-alpha";
 // pool-filter one-click import: public free node pool published by the
 // pool-filter project. No private subscription links are baked in.
 const POOL_FILTER_URL = "https://cheneva283-ops.github.io/pool-filter/nodes.txt";
