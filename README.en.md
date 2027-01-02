@@ -1,8 +1,8 @@
 # VantaProxy
 
-A minimal blue-black Windows + Android proxy client that keeps notifications working: push channels (APNs / FCM) go direct, and switching nodes does not drop existing connections.
+[简体中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-[中文](README.md)
+A minimal blue-black Windows + Android proxy client that keeps notifications working: push channels (APNs / FCM) go direct, and switching nodes does not drop existing connections.
 
 > [!WARNING]
 > **Alpha warning: this is not a stable release.** It may contain bugs, crashes, connection failures, or incomplete features. Do not rely on it for anything important, and please report problems in Issues. Downloading and installing means you understand and accept the risks of an Alpha build.

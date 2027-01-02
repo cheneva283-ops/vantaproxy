@@ -1,8 +1,8 @@
 # VantaProxy
 
-蓝黑极简界面的 Windows + Android 代理客户端（扁平排版、细线分隔、无多余装饰），注重通知不异常：推送通道（APNs / FCM）直连、切换节点不断开已有连接。
+[简体中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-[English](README.en.md)
+蓝黑极简界面的 Windows + Android 代理客户端（扁平排版、细线分隔、无多余装饰），注重通知不异常：推送通道（APNs / FCM）直连、切换节点不断开已有连接。
 
 > [!WARNING]
 > **Alpha 测试版警告：这不是正式版。** 本版本可能存在 Bug、闪退、连接失败或功能不完整等问题，请勿在重要场景中依赖它；遇到问题请到 Issues 反馈。下载和安装即表示你了解并接受 Alpha 测试版的风险。
