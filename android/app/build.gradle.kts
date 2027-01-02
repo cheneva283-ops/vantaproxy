@@ -26,8 +26,8 @@ android {
         applicationId = "com.even.vantaproxy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "27.0.1-alpha"
+        versionCode = 3
+        versionName = "27.0.2-alpha"
         // libbox.aar ships native libraries per ABI; splits below keep
         // each APK to one architecture (x86 32-bit is dropped entirely).
     }
